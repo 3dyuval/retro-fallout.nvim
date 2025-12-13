@@ -38,7 +38,27 @@ M.colors = build_colors(M.options)
 local default_config = {
   transparent = false,
   dim_inactive = false,
+  dim_snacks_bg = false,
+  terminal_colors = true,
+  styles = {
+    comments = { italic = true },
+    keywords = { bold = false },
+    functions = { bold = true },
+    variables = {},
+  },
+  integrations = {
+    treesitter = true,
+    lsp = true,
+    telescope = true,
+    nvim_tree = true,
+    gitsigns = true,
+    snacks = true,
+    mini = true,
+    which_key = true,
+    indent_blankline = true,
+  },
   colors = {},
+  highlights = {},
 }
 
 M.config = vim.deepcopy(default_config)
@@ -56,9 +76,14 @@ function M.setup(user_opts)
   M.colors = build_colors(M.options)
 end
 
+local function style(base, style_opts)
+  return vim.tbl_extend("force", base, style_opts or {})
+end
+
 local function get_highlights()
   local c = M.colors
   local cfg = M.config
+  local s = cfg.styles
 
   local trans = cfg.transparent
   local dim = cfg.dim_inactive
@@ -68,8 +93,9 @@ local function get_highlights()
   local bg_float = c.bg0
   local bg_highlight = c.bg2
   local bg_visual = c.bg3
+  local bg_snacks = cfg.dim_snacks_bg and c.bg0 or bg
 
-  return {
+  local hl = {
     Normal = { fg = c.fg2, bg = bg },
     NormalNC = { fg = c.fg1, bg = bg_nc },
     NormalFloat = { fg = c.fg2, bg = bg_float },
@@ -92,23 +118,32 @@ local function get_highlights()
     IncSearch = { fg = c.green, bg = bg_visual, bold = true },
     CurSearch = { fg = c.bg1, bg = c.green },
     MatchParen = { fg = c.purple, bold = true },
+    Directory = { fg = c.teal_dark },
+    NonText = { fg = c.fg0 },
+    Conceal = { fg = c.fg0 },
+    SpecialKey = { fg = c.fg0 },
+    Whitespace = { fg = c.bg3 },
+    EndOfBuffer = { fg = c.bg1 },
+    Added = { fg = c.green_muted },
+    Removed = { fg = c.purple },
+    Changed = { fg = c.yellow },
 
-    Comment = { fg = c.dark_muted, italic = true },
+    Comment = style({ fg = c.dark_muted }, s.comments),
     Constant = { fg = c.amber },
     String = { fg = c.green_light },
     Character = { fg = c.green_light },
     Number = { fg = c.amber },
     Boolean = { fg = c.yellow_muted, bold = true },
     Float = { fg = c.amber },
-    Identifier = { fg = c.teal, bold = true },
-    Function = { fg = c.teal_dark, bold = true },
-    Statement = { fg = c.fg0 },
-    Conditional = { fg = c.fg0 },
-    Repeat = { fg = c.fg0 },
-    Label = { fg = c.fg0 },
+    Identifier = style({ fg = c.teal }, s.variables),
+    Function = style({ fg = c.teal_dark }, s.functions),
+    Statement = style({ fg = c.fg0 }, s.keywords),
+    Conditional = style({ fg = c.fg0 }, s.keywords),
+    Repeat = style({ fg = c.fg0 }, s.keywords),
+    Label = style({ fg = c.fg0 }, s.keywords),
     Operator = { fg = c.green_dark },
-    Keyword = { fg = c.fg0 },
-    Exception = { fg = c.fg0 },
+    Keyword = style({ fg = c.fg0 }, s.keywords),
+    Exception = style({ fg = c.fg0 }, s.keywords),
     PreProc = { fg = "#3F5242", bold = true },
     Include = { fg = "#678C61" },
     Define = { fg = "#6FC084" },
@@ -129,30 +164,30 @@ local function get_highlights()
     Todo = { fg = c.yellow_bright, bold = true },
     Title = { fg = c.yellow_muted, bold = true },
 
-    ["@variable"] = { fg = c.green_light },
-    ["@variable.builtin"] = { fg = c.green_muted },
+    ["@variable"] = style({ fg = c.green_light }, s.variables),
+    ["@variable.builtin"] = style({ fg = c.green_muted }, s.variables),
     ["@constant"] = { fg = c.amber },
     ["@constant.builtin"] = { fg = c.amber },
     ["@constant.macro"] = { fg = c.amber },
     ["@boolean"] = { fg = c.yellow_muted, bold = true },
     ["@number"] = { fg = c.amber },
     ["@float"] = { fg = c.amber },
-    ["@function"] = { fg = c.teal_dark, bold = true },
-    ["@function.builtin"] = { fg = "#204C18", bold = true },
-    ["@function.macro"] = { fg = "#204C18", bold = true },
-    ["@method"] = { fg = "#2BB170" },
+    ["@function"] = style({ fg = c.teal_dark }, s.functions),
+    ["@function.builtin"] = style({ fg = "#204C18" }, s.functions),
+    ["@function.macro"] = style({ fg = "#204C18" }, s.functions),
+    ["@method"] = style({ fg = "#2BB170" }, s.functions),
     ["@parameter"] = { fg = c.green_muted },
     ["@field"] = { fg = c.green_dark },
     ["@property"] = { fg = c.green_dark },
     ["@string"] = { fg = c.green_light },
     ["@constructor"] = { fg = c.purple },
     ["@type.builtin"] = { fg = "#204C18", bold = true },
-    ["@keyword"] = { fg = c.fg0 },
-    ["@keyword.return"] = { fg = c.fg0 },
-    ["@keyword.operator"] = { fg = c.fg0 },
-    ["@keyword.function"] = { fg = c.fg0 },
-    ["@keyword.conditional"] = { fg = c.fg0 },
-    ["@keyword.repeat"] = { fg = c.fg0 },
+    ["@keyword"] = style({ fg = c.fg0 }, s.keywords),
+    ["@keyword.return"] = style({ fg = c.fg0 }, s.keywords),
+    ["@keyword.operator"] = style({ fg = c.fg0 }, s.keywords),
+    ["@keyword.function"] = style({ fg = c.fg0 }, s.keywords),
+    ["@keyword.conditional"] = style({ fg = c.fg0 }, s.keywords),
+    ["@keyword.repeat"] = style({ fg = c.fg0 }, s.keywords),
     ["@punctuation.delimiter"] = { fg = "#009850" },
     ["@punctuation.bracket"] = { fg = "#556556" },
     ["@punctuation.special"] = { fg = c.purple },
@@ -225,26 +260,44 @@ local function get_highlights()
     GitSignsChange = { fg = c.yellow },
     GitSignsDelete = { fg = c.purple },
 
-    SnacksPickerNormal = { fg = c.fg1, bg = bg_float },
-    SnacksPickerBorder = { fg = c.fg0, bg = bg_float },
-    SnacksPickerTitle = { fg = c.green, bg = bg_float, bold = true },
-    SnacksPickerPrompt = { fg = c.green, bg = bg_float },
+    SnacksPickerNormal = { fg = c.fg1, bg = bg_snacks },
+    SnacksPickerBorder = { fg = c.fg0, bg = bg_snacks },
+    SnacksPickerTitle = { fg = c.green, bg = bg_snacks, bold = true },
+    SnacksPickerPrompt = { fg = c.green, bg = bg_snacks },
     SnacksPickerMatch = { fg = c.green, bold = true },
     SnacksPickerSelected = { fg = c.fg1, bg = bg_highlight, bold = true },
     SnacksPickerDir = { fg = c.fg0 },
+    SnacksPickerDirectory = { fg = c.teal_dark },
     SnacksPickerFile = { fg = c.fg1 },
     SnacksPickerIcon = { fg = c.green_muted },
-    SnacksPickerIconDirectory = { fg = c.green_dark },
+    SnacksPickerIconDirectory = { fg = c.teal_dark },
     SnacksPickerRow = { fg = c.fg1 },
     SnacksPickerComment = { fg = c.fg0, italic = true },
     SnacksPickerIdx = { fg = c.fg0 },
     SnacksPickerPreview = { bg = bg },
     SnacksPickerCursorLine = { bg = bg_highlight },
+    SnacksPickerList = { fg = c.fg1, bg = bg_snacks },
+    SnacksPickerListBorder = { fg = c.fg0, bg = bg_snacks },
     SnacksPickerListCursorLine = { bg = bg_highlight },
-    SnacksInputNormal = { fg = c.fg1, bg = bg_float },
-    SnacksInputBorder = { fg = c.fg0, bg = bg_float },
+    SnacksPickerListTitle = { fg = c.green, bg = bg_snacks, bold = true },
+    SnacksPickerListFooter = { fg = c.fg0, bg = bg_snacks },
+    SnacksPickerSpecial = { fg = c.green },
+    SnacksPickerLabel = { fg = c.green },
+    SnacksPickerTotals = { fg = c.fg0 },
+    SnacksPickerPathIgnored = { fg = c.fg0 },
+    SnacksPickerPathHidden = { fg = c.fg0 },
+    SnacksPickerDimmed = { fg = c.fg0 },
+    SnacksPickerTree = { fg = c.fg0 },
+    SnacksPickerGitBranch = { fg = c.green },
+    SnacksPickerGitBranchCurrent = { fg = c.green, bold = true },
+    SnacksPickerGitCommit = { fg = c.purple },
+    SnacksPickerGitDate = { fg = c.fg0 },
+    SnacksPickerGitAuthor = { fg = c.amber },
+    SnacksPickerGitStatus = { fg = c.green },
+    SnacksInputNormal = { fg = c.fg1, bg = bg_snacks },
+    SnacksInputBorder = { fg = c.fg0, bg = bg_snacks },
     SnacksInputTitle = { fg = c.green, bold = true },
-    SnacksNotifierNormal = { fg = c.fg1, bg = bg_float },
+    SnacksNotifierNormal = { fg = c.fg1, bg = bg_snacks },
     SnacksNotifierBorder = { fg = c.fg0 },
     SnacksNotifierInfo = { fg = c.green_muted },
     SnacksNotifierWarn = { fg = c.yellow },
@@ -264,6 +317,15 @@ local function get_highlights()
     SnacksGitAdd = { fg = c.green_muted },
     SnacksGitChange = { fg = c.yellow },
     SnacksGitDelete = { fg = c.purple },
+    SnacksPickerGitStatusAdded = { fg = c.green_muted },
+    SnacksPickerGitStatusModified = { fg = c.yellow },
+    SnacksPickerGitStatusDeleted = { fg = c.purple },
+    SnacksPickerGitStatusUntracked = { fg = c.teal },
+    SnacksPickerGitStatusIgnored = { fg = c.fg0 },
+    SnacksPickerGitStatusRenamed = { fg = c.yellow },
+    SnacksPickerGitStatusCopied = { fg = c.green_muted },
+    SnacksPickerGitStatusUnmerged = { fg = c.purple },
+    SnacksPickerGitStatusStaged = { fg = c.green_muted },
     SnacksIndent = { fg = c.bg3 },
     SnacksIndentScope = { fg = c.green_muted },
     SnacksIndentChunk = { fg = c.green_muted },
@@ -271,15 +333,15 @@ local function get_highlights()
     SnacksWordsCursor = { bg = bg_highlight, bold = true },
     SnacksWordsUnderline = { underline = true },
     SnacksZen = { bg = bg },
-    SnacksWinNormal = { fg = c.fg1, bg = bg_float },
-    SnacksWinBorder = { fg = c.fg0, bg = bg_float },
+    SnacksWinNormal = { fg = c.fg1, bg = bg_snacks },
+    SnacksWinBorder = { fg = c.fg0, bg = bg_snacks },
     SnacksStatuscolumnMark = { fg = c.green },
     SnacksStatuscolumnFold = { fg = c.fg0 },
     SnacksDebugPrint = { fg = c.green },
     SnacksRename = { fg = c.green, bold = true },
     SnacksRenameMatch = { fg = c.green, underline = true },
     SnacksDim = { fg = c.fg0 },
-    SnacksScratch = { fg = c.fg1, bg = bg_float },
+    SnacksScratch = { fg = c.fg1, bg = bg_snacks },
     SnacksScratchKey = { fg = c.green },
     SnacksScratchDesc = { fg = c.fg1 },
     SnacksProfilerIconInfo = { fg = c.blue },
@@ -597,6 +659,32 @@ local function get_highlights()
     Dash = { fg = c.fg0 },
     Quote = { fg = c.fg0, italic = true },
   }
+
+  for group, opts in pairs(cfg.highlights) do
+    hl[group] = vim.tbl_extend("force", hl[group] or {}, opts)
+  end
+
+  return hl
+end
+
+local function set_terminal_colors()
+  local c = M.colors
+  vim.g.terminal_color_0 = c.bg1
+  vim.g.terminal_color_1 = c.purple
+  vim.g.terminal_color_2 = c.green_muted
+  vim.g.terminal_color_3 = c.yellow
+  vim.g.terminal_color_4 = c.blue
+  vim.g.terminal_color_5 = c.purple
+  vim.g.terminal_color_6 = c.teal
+  vim.g.terminal_color_7 = c.fg1
+  vim.g.terminal_color_8 = c.fg0
+  vim.g.terminal_color_9 = c.purple
+  vim.g.terminal_color_10 = c.green
+  vim.g.terminal_color_11 = c.yellow_bright
+  vim.g.terminal_color_12 = c.blue
+  vim.g.terminal_color_13 = c.purple
+  vim.g.terminal_color_14 = c.teal_dark
+  vim.g.terminal_color_15 = c.fg2
 end
 
 function M.load()
@@ -610,6 +698,10 @@ function M.load()
   local highlights = get_highlights()
   for group, opts in pairs(highlights) do
     vim.api.nvim_set_hl(0, group, opts)
+  end
+
+  if M.config.terminal_colors then
+    set_terminal_colors()
   end
 end
 
