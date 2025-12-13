@@ -1,53 +1,59 @@
--- Retro Fallout - A Pip-Boy inspired theme
--- Based on darkmatrix by i3d
-
+-- Retro Fallout: Pip-Boy inspired Neovim theme
+-- Colors defined in options.lua (bg/highlight/dimmed/neutral), overridable via setup()
 local M = {}
 
-M.colors = {
-  -- Backgrounds
-  bg0 = "#050804",      -- darkest (dim inactive)
-  bg1 = "#0A0F09",      -- normal background
-  bg2 = "#0F1A0D",      -- highlight
-  bg3 = "#1A2A1A",      -- visual/selection
+local default_options = require("retro-fallout.options")
 
-  -- Foregrounds
-  fg0 = "#4e8e4f",      -- dim/muted
-  fg1 = "#8ACC8A",      -- normal
-  fg2 = "#95FF80",      -- bright
+M.options = vim.deepcopy(default_options)
 
-  -- Greens (Pip-Boy palette)
-  green = "#95FF80",
-  green_light = "#7BCF6B",
-  green_muted = "#003b10",
-  green_dark = "#1e3721",
+local function build_colors(opts)
+  return {
+    bg0 = opts.bg.darkest,
+    bg1 = opts.bg.normal,
+    bg2 = opts.bg.highlight,
+    bg3 = opts.bg.visual,
+    fg0 = opts.dimmed.fg,
+    fg1 = opts.neutral.fg,
+    fg2 = opts.highlight.fg,
+    green = opts.highlight.green,
+    green_light = opts.highlight.green_light,
+    green_muted = opts.dimmed.green,
+    green_dark = opts.dimmed.green_dark,
+    teal = opts.dimmed.teal,
+    teal_dark = opts.highlight.teal,
+    purple = opts.dimmed.purple,
+    blue = opts.highlight.blue,
+    amber = opts.dimmed.amber,
+    yellow = opts.dimmed.yellow,
+    yellow_bright = opts.highlight.yellow,
+    yellow_muted = opts.dimmed.yellow_muted,
+    dark_muted = opts.dimmed.dark_muted,
+    line_nr = opts.neutral.line_nr,
+    cursor_line = opts.bg.cursor_line,
+  }
+end
 
-  -- Accent colors
-  teal = "#249a68",
-  teal_dark = "#00B25E",
-  purple = "#513C67",
-  blue = "#4692EA",
-
-  -- Warm accents
-  amber = "#a08060",
-  yellow = "#B0B400",
-  yellow_bright = "#FAFF00",
-  yellow_muted = "#d7d7af",
-
-  -- UI colors
-  dark_muted = "#487041",
-  line_nr = "#62A058",
-  cursor_line = "#152515",
-}
+M.colors = build_colors(M.options)
 
 local default_config = {
   transparent = false,
   dim_inactive = false,
+  colors = {},
 }
 
 M.config = vim.deepcopy(default_config)
 
-function M.setup(opts)
-  M.config = vim.tbl_deep_extend("force", vim.deepcopy(default_config), opts or {})
+function M.setup(user_opts)
+  user_opts = user_opts or {}
+  M.config = vim.tbl_deep_extend("force", vim.deepcopy(default_config), user_opts)
+
+  if user_opts.colors then
+    M.options = vim.tbl_deep_extend("force", vim.deepcopy(default_options), user_opts.colors)
+  else
+    M.options = vim.deepcopy(default_options)
+  end
+
+  M.colors = build_colors(M.options)
 end
 
 local function get_highlights()
@@ -57,7 +63,6 @@ local function get_highlights()
   local trans = cfg.transparent
   local dim = cfg.dim_inactive
 
-  -- Resolve backgrounds based on config
   local bg = trans and "NONE" or c.bg1
   local bg_nc = dim and c.bg0 or bg
   local bg_float = c.bg0
@@ -65,7 +70,6 @@ local function get_highlights()
   local bg_visual = c.bg3
 
   return {
-    -- UI
     Normal = { fg = c.fg2, bg = bg },
     NormalNC = { fg = c.fg1, bg = bg_nc },
     NormalFloat = { fg = c.fg2, bg = bg_float },
@@ -78,34 +82,26 @@ local function get_highlights()
     SignColumn = { bg = bg },
     VertSplit = { fg = c.fg0 },
     WinSeparator = { fg = c.fg0 },
-
     Visual = { bg = bg_visual },
     VisualNOS = { bg = bg_visual },
-
     Pmenu = { fg = c.green_muted, bg = bg_float },
     PmenuSel = { fg = c.green_muted, bg = bg_highlight },
     PmenuSbar = { bg = bg_float },
     PmenuThumb = { bg = c.fg0 },
-
     Search = { fg = c.green, bg = bg_visual, bold = true },
     IncSearch = { fg = c.green, bg = bg_visual, bold = true },
     CurSearch = { fg = c.bg1, bg = c.green },
-
     MatchParen = { fg = c.purple, bold = true },
 
-    -- Syntax
     Comment = { fg = c.dark_muted, italic = true },
-
     Constant = { fg = c.amber },
     String = { fg = c.green_light },
     Character = { fg = c.green_light },
     Number = { fg = c.amber },
     Boolean = { fg = c.yellow_muted, bold = true },
     Float = { fg = c.amber },
-
     Identifier = { fg = c.teal, bold = true },
     Function = { fg = c.teal_dark, bold = true },
-
     Statement = { fg = c.fg0 },
     Conditional = { fg = c.fg0 },
     Repeat = { fg = c.fg0 },
@@ -113,32 +109,26 @@ local function get_highlights()
     Operator = { fg = c.green_dark },
     Keyword = { fg = c.fg0 },
     Exception = { fg = c.fg0 },
-
     PreProc = { fg = "#3F5242", bold = true },
     Include = { fg = "#678C61" },
     Define = { fg = "#6FC084" },
     Macro = { fg = "#507350", bold = true },
     PreCondit = { fg = "#4F7E7E" },
-
     Type = { fg = c.fg1, bold = true },
     StorageClass = { fg = c.purple },
     Structure = { fg = "#437F7F", bold = true },
     Typedef = { fg = c.green },
-
     Special = { fg = "#477340", bold = true },
     SpecialChar = { fg = c.fg0 },
     Tag = { fg = c.green },
     Delimiter = { fg = "#4D4000" },
     SpecialComment = { fg = c.fg0 },
     Debug = { fg = c.green },
-
     Underlined = { fg = "#348B4A", underline = true },
     Error = { fg = "#C1FF8A" },
     Todo = { fg = c.yellow_bright, bold = true },
-
     Title = { fg = c.yellow_muted, bold = true },
 
-    -- Treesitter
     ["@variable"] = { fg = c.green_light },
     ["@variable.builtin"] = { fg = c.green_muted },
     ["@constant"] = { fg = c.amber },
@@ -147,56 +137,42 @@ local function get_highlights()
     ["@boolean"] = { fg = c.yellow_muted, bold = true },
     ["@number"] = { fg = c.amber },
     ["@float"] = { fg = c.amber },
-
     ["@function"] = { fg = c.teal_dark, bold = true },
     ["@function.builtin"] = { fg = "#204C18", bold = true },
     ["@function.macro"] = { fg = "#204C18", bold = true },
     ["@method"] = { fg = "#2BB170" },
-
     ["@parameter"] = { fg = c.green_muted },
     ["@field"] = { fg = c.green_dark },
     ["@property"] = { fg = c.green_dark },
     ["@string"] = { fg = c.green_light },
-
     ["@constructor"] = { fg = c.purple },
     ["@type.builtin"] = { fg = "#204C18", bold = true },
-
     ["@keyword"] = { fg = c.fg0 },
     ["@keyword.return"] = { fg = c.fg0 },
     ["@keyword.operator"] = { fg = c.fg0 },
     ["@keyword.function"] = { fg = c.fg0 },
     ["@keyword.conditional"] = { fg = c.fg0 },
     ["@keyword.repeat"] = { fg = c.fg0 },
-
     ["@punctuation.delimiter"] = { fg = "#009850" },
     ["@punctuation.bracket"] = { fg = "#556556" },
     ["@punctuation.special"] = { fg = c.purple },
-
     ["@string.escape"] = { fg = c.purple },
     ["@string.regex"] = { fg = c.purple },
-
     ["@text"] = { fg = "#64BB43" },
     ["@text.strong"] = { fg = c.green_light, bold = true },
     ["@text.emphasis"] = { fg = c.green_light, italic = true },
     ["@text.underline"] = { fg = "#348B4A", underline = true },
     ["@text.title"] = { fg = c.yellow_muted, bold = true },
     ["@text.uri"] = { fg = c.blue, underline = true },
-
     ["@namespace"] = { fg = "#204C18" },
-
-    -- Tags (HTML/XML) - yellow like titles
     ["@tag"] = { fg = c.yellow_muted },
     ["@tag.attribute"] = { fg = c.green_muted },
     ["@tag.delimiter"] = { fg = c.green_dark },
-
-    -- JSON - muted keys, green values
     ["@label.json"] = { fg = c.dark_muted },
     ["@property.json"] = { fg = c.dark_muted },
     ["@string.json"] = { fg = c.green_light },
     ["@number.json"] = { fg = c.amber },
     ["@boolean.json"] = { fg = c.yellow_muted, bold = true },
-
-    -- YAML - yellowish titles, amber values
     ["@field.yaml"] = { fg = c.yellow_muted },
     ["@property.yaml"] = { fg = c.yellow_muted },
     ["@label.yaml"] = { fg = c.yellow_muted },
@@ -206,30 +182,22 @@ local function get_highlights()
     ["@number.yaml"] = { fg = c.amber },
     ["@boolean.yaml"] = { fg = c.yellow_muted, bold = true },
     ["@constant.yaml"] = { fg = c.amber },
-
-    -- TOML (amber/brown hue) - keys muted, values bright, tables yellow
     ["@property.toml"] = { fg = "#806040" },
     ["@type.toml"] = { fg = c.yellow_muted, bold = true },
     ["@string.toml"] = { fg = c.amber },
     ["@number.toml"] = { fg = c.amber },
     ["@boolean.toml"] = { fg = c.yellow_muted, bold = true },
-
-    -- CSS (purple hue) - properties muted, values bright, selectors yellow
     ["@property.css"] = { fg = "#3a2a4a" },
     ["@type.css"] = { fg = c.yellow_muted },
     ["@tag.css"] = { fg = c.yellow_muted },
     ["@string.css"] = { fg = "#7a5a9a" },
     ["@number.css"] = { fg = c.amber },
     ["@constant.css"] = { fg = "#7a5a9a" },
-
-    -- INI/conf (blue hue) - keys muted, values bright, sections yellow
     ["@property.ini"] = { fg = "#2a4a6a" },
     ["@label.ini"] = { fg = c.yellow_muted, bold = true },
     ["@type.ini"] = { fg = c.yellow_muted, bold = true },
     ["@string.ini"] = { fg = c.blue },
     ["@number.ini"] = { fg = c.amber },
-
-    -- Markdown - headers yellow, rest green
     ["@markup.heading"] = { fg = c.yellow_muted, bold = true },
     ["@markup.heading.1"] = { fg = c.yellow_muted, bold = true },
     ["@markup.heading.2"] = { fg = c.yellow_muted, bold = true },
@@ -244,23 +212,19 @@ local function get_highlights()
     ["@markup.list"] = { fg = c.green_muted },
     ["@markup.quote"] = { fg = c.fg0, italic = true },
 
-    -- LSP
     DiagnosticError = { fg = "#C1FF8A" },
     DiagnosticWarn = { fg = c.yellow },
     DiagnosticInfo = { fg = c.blue },
     DiagnosticHint = { fg = c.teal },
 
-    -- Git
     DiffAdd = { fg = c.green_muted },
     DiffChange = { fg = c.yellow },
     DiffDelete = { fg = c.purple },
     DiffText = { fg = c.green },
-
     GitSignsAdd = { fg = c.green_muted },
     GitSignsChange = { fg = c.yellow },
     GitSignsDelete = { fg = c.purple },
 
-    -- Snacks Picker
     SnacksPickerNormal = { fg = c.fg1, bg = bg_float },
     SnacksPickerBorder = { fg = c.fg0, bg = bg_float },
     SnacksPickerTitle = { fg = c.green, bg = bg_float, bold = true },
@@ -277,13 +241,9 @@ local function get_highlights()
     SnacksPickerPreview = { bg = bg },
     SnacksPickerCursorLine = { bg = bg_highlight },
     SnacksPickerListCursorLine = { bg = bg_highlight },
-
-    -- Snacks Input
     SnacksInputNormal = { fg = c.fg1, bg = bg_float },
     SnacksInputBorder = { fg = c.fg0, bg = bg_float },
     SnacksInputTitle = { fg = c.green, bold = true },
-
-    -- Snacks Notifier
     SnacksNotifierNormal = { fg = c.fg1, bg = bg_float },
     SnacksNotifierBorder = { fg = c.fg0 },
     SnacksNotifierInfo = { fg = c.green_muted },
@@ -291,8 +251,6 @@ local function get_highlights()
     SnacksNotifierError = { fg = c.green_light },
     SnacksNotifierDebug = { fg = c.fg0 },
     SnacksNotifierTrace = { fg = c.purple },
-
-    -- Snacks Dashboard
     SnacksDashboardNormal = { fg = c.fg1, bg = bg },
     SnacksDashboardHeader = { fg = c.green },
     SnacksDashboardFooter = { fg = c.fg0 },
@@ -303,62 +261,35 @@ local function get_highlights()
     SnacksDashboardFile = { fg = c.fg1 },
     SnacksDashboardSpecial = { fg = c.yellow_muted },
     SnacksDashboardTerminal = { fg = c.fg1 },
-
-    -- Snacks Git
     SnacksGitAdd = { fg = c.green_muted },
     SnacksGitChange = { fg = c.yellow },
     SnacksGitDelete = { fg = c.purple },
-
-    -- Snacks Indent
     SnacksIndent = { fg = c.bg3 },
     SnacksIndentScope = { fg = c.green_muted },
     SnacksIndentChunk = { fg = c.green_muted },
-
-    -- Snacks Words (highlight references)
     SnacksWordsCurrentLine = { bg = bg_highlight },
     SnacksWordsCursor = { bg = bg_highlight, bold = true },
     SnacksWordsUnderline = { underline = true },
-
-    -- Snacks Zen
     SnacksZen = { bg = bg },
-
-    -- Snacks Win (generic window)
     SnacksWinNormal = { fg = c.fg1, bg = bg_float },
     SnacksWinBorder = { fg = c.fg0, bg = bg_float },
-
-    -- Snacks Statuscolumn
     SnacksStatuscolumnMark = { fg = c.green },
     SnacksStatuscolumnFold = { fg = c.fg0 },
-
-    -- Snacks Debug
     SnacksDebugPrint = { fg = c.green },
-
-    -- Snacks Rename
     SnacksRename = { fg = c.green, bold = true },
     SnacksRenameMatch = { fg = c.green, underline = true },
-
-    -- Snacks Dim (dimmed text)
     SnacksDim = { fg = c.fg0 },
-
-    -- Snacks Scratch
     SnacksScratch = { fg = c.fg1, bg = bg_float },
     SnacksScratchKey = { fg = c.green },
     SnacksScratchDesc = { fg = c.fg1 },
-
-    -- Snacks Profiler
     SnacksProfilerIconInfo = { fg = c.blue },
     SnacksProfilerBadge = { fg = c.bg1, bg = c.green },
-
-    -- Snacks Terminal
     SnacksTerminal = { fg = c.fg1, bg = bg },
     SnacksTerminalBorder = { fg = c.fg0, bg = bg },
     SnacksTerminalTitle = { fg = c.green, bold = true },
-
-    -- Snacks Lazygit
     SnacksLazygit = { fg = c.fg1, bg = bg },
     SnacksLazygitBorder = { fg = c.fg0, bg = bg },
 
-    -- Telescope
     TelescopeNormal = { fg = c.fg1, bg = bg_float },
     TelescopeBorder = { fg = c.fg0, bg = bg_float },
     TelescopeTitle = { fg = c.green, bold = true },
@@ -373,7 +304,6 @@ local function get_highlights()
     TelescopeSelectionCaret = { fg = c.green },
     TelescopeMatching = { fg = c.green, bold = true },
 
-    -- Nvim-Tree
     NvimTreeNormal = { fg = c.fg1, bg = bg },
     NvimTreeFolderName = { fg = c.fg1 },
     NvimTreeFolderIcon = { fg = c.green_muted },
@@ -385,7 +315,6 @@ local function get_highlights()
     NvimTreeGitDeleted = { fg = c.purple },
     NvimTreeIndentMarker = { fg = c.fg0 },
 
-    -- NERDTree
     NERDTreeDir = { fg = c.fg1 },
     NERDTreeDirSlash = { fg = c.fg0 },
     NERDTreeOpenable = { fg = c.green_muted },
@@ -395,7 +324,6 @@ local function get_highlights()
     NERDTreeUp = { fg = c.fg0 },
     NERDTreeCWD = { fg = c.green, bold = true },
 
-    -- LSP Saga
     SagaNormal = { fg = c.fg1, bg = bg_float },
     SagaBorder = { fg = c.fg0 },
     SagaTitle = { fg = c.green, bold = true },
@@ -433,7 +361,6 @@ local function get_highlights()
     CallHierarchyBorder = { fg = c.fg0 },
     LspSagaLightBulb = { fg = c.yellow },
 
-    -- LSP Trouble
     TroubleNormal = { fg = c.fg1, bg = bg },
     TroubleCount = { fg = c.purple, bg = bg_highlight },
     TroubleError = { fg = "#C1FF8A" },
@@ -452,19 +379,16 @@ local function get_highlights()
     TroubleSource = { fg = c.fg0 },
     TroubleText = { fg = c.fg1 },
 
-    -- Git Gutter
     GitGutterAdd = { fg = c.green_muted },
     GitGutterChange = { fg = c.yellow },
     GitGutterDelete = { fg = c.purple },
     GitGutterChangeDelete = { fg = c.purple },
 
-    -- git-messenger
     gitmessengerPopupNormal = { fg = c.fg1, bg = bg_float },
     gitmessengerHeader = { fg = c.green },
     gitmessengerHash = { fg = c.purple },
     gitmessengerHistory = { fg = c.fg0 },
 
-    -- Which-Key
     WhichKey = { fg = c.green },
     WhichKeyGroup = { fg = c.teal },
     WhichKeySeparator = { fg = c.fg0 },
@@ -473,7 +397,6 @@ local function get_highlights()
     WhichKeyBorder = { fg = c.fg0 },
     WhichKeyValue = { fg = c.fg0 },
 
-    -- Indent-Blankline
     IndentBlanklineChar = { fg = c.bg3 },
     IndentBlanklineContextChar = { fg = c.green_muted },
     IndentBlanklineContextStart = { sp = c.green_muted, underline = true },
@@ -481,7 +404,6 @@ local function get_highlights()
     IblIndent = { fg = c.bg3 },
     IblScope = { fg = c.green_muted },
 
-    -- Dashboard
     DashboardHeader = { fg = c.green },
     DashboardFooter = { fg = c.fg0 },
     DashboardCenter = { fg = c.fg1 },
@@ -490,7 +412,6 @@ local function get_highlights()
     DashboardKey = { fg = c.green },
     DashboardDesc = { fg = c.fg1 },
 
-    -- BufferLine
     BufferLineFill = { bg = c.bg0 },
     BufferLineBackground = { fg = c.fg0, bg = c.bg0 },
     BufferLineBufferVisible = { fg = c.fg1, bg = c.bg0 },
@@ -510,11 +431,9 @@ local function get_highlights()
     BufferLineInfo = { fg = c.blue },
     BufferLineHint = { fg = c.teal },
 
-    -- Lualine (mainly uses StatusLine, but some specific)
     StatusLine = { fg = c.fg1, bg = c.bg0 },
     StatusLineNC = { fg = c.fg0, bg = c.bg0 },
 
-    -- Neogit
     NeogitBranch = { fg = c.green },
     NeogitRemote = { fg = c.teal },
     NeogitHunkHeader = { fg = c.fg1, bg = bg_highlight },
@@ -529,11 +448,9 @@ local function get_highlights()
     NeogitNotificationWarning = { fg = c.yellow },
     NeogitNotificationError = { fg = "#C1FF8A" },
 
-    -- vim-sneak
     Sneak = { fg = c.bg1, bg = c.green },
     SneakScope = { bg = bg_visual },
 
-    -- lightspeed.nvim
     LightspeedLabel = { fg = c.green, bold = true, underline = true },
     LightspeedLabelOverlapped = { fg = c.teal, bold = true, underline = true },
     LightspeedLabelDistant = { fg = c.yellow, bold = true, underline = true },
@@ -543,13 +460,11 @@ local function get_highlights()
     LightspeedPendingOpArea = { bg = c.green_muted },
     LightspeedGreyWash = { fg = c.fg0 },
 
-    -- leap.nvim
     LeapMatch = { fg = c.fg2, bold = true },
     LeapLabelPrimary = { fg = c.bg1, bg = c.green, bold = true },
     LeapLabelSecondary = { fg = c.bg1, bg = c.teal, bold = true },
     LeapBackdrop = { fg = c.fg0 },
 
-    -- barbar.nvim
     BufferCurrent = { fg = c.fg2, bg = bg, bold = true },
     BufferCurrentIndex = { fg = c.green, bg = bg },
     BufferCurrentMod = { fg = c.yellow, bg = bg },
@@ -568,7 +483,6 @@ local function get_highlights()
     BufferTabpages = { fg = c.green, bg = c.bg0, bold = true },
     BufferTabpageFill = { bg = c.bg0 },
 
-    -- nvim-notify
     NotifyERRORBorder = { fg = "#C1FF8A" },
     NotifyWARNBorder = { fg = c.yellow },
     NotifyINFOBorder = { fg = c.blue },
@@ -590,7 +504,6 @@ local function get_highlights()
     NotifyDEBUGBody = { fg = c.fg1, bg = bg_float },
     NotifyTRACEBody = { fg = c.fg1, bg = bg_float },
 
-    -- mini.nvim
     MiniCompletionActiveParameter = { underline = true },
     MiniCursorword = { bg = bg_highlight },
     MiniCursorwordCurrent = { bg = bg_highlight },
@@ -631,7 +544,6 @@ local function get_highlights()
     MiniTestPass = { fg = c.green, bold = true },
     MiniTrailspace = { bg = c.purple },
 
-    -- aerial.nvim
     AerialLine = { bg = bg_highlight },
     AerialGuide = { fg = c.fg0 },
     AerialClass = { fg = c.teal },
@@ -675,7 +587,6 @@ local function get_highlights()
     AerialNull = { fg = c.fg0 },
     AerialNullIcon = { fg = c.fg0 },
 
-    -- headlines.nvim
     Headline1 = { fg = c.yellow_muted, bg = c.bg2, bold = true },
     Headline2 = { fg = c.green, bg = c.bg2, bold = true },
     Headline3 = { fg = c.teal, bg = c.bg2 },
