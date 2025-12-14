@@ -3,8 +3,33 @@
 local M = {}
 
 local default_options = require("retro-fallout.options")
+local ok, colortweak = pcall(require, "colortweak.color")
 
 M.options = vim.deepcopy(default_options)
+
+local function resolve_color(default, override)
+  if override == nil then
+    return default
+  elseif type(override) == "string" then
+    return override
+  elseif type(override) == "table" and ok then
+    return colortweak.transform(default, override)
+  end
+  return default
+end
+
+local function merge_colors(defaults, overrides)
+  if not overrides then return defaults end
+  local result = {}
+  for group, colors in pairs(defaults) do
+    result[group] = {}
+    for key, default_color in pairs(colors) do
+      local override = overrides[group] and overrides[group][key]
+      result[group][key] = resolve_color(default_color, override)
+    end
+  end
+  return result
+end
 
 local function build_colors(opts)
   return {
@@ -35,6 +60,41 @@ end
 
 M.colors = build_colors(M.options)
 
+---@class RetroFalloutStyles
+---@field comments? { italic?: boolean, bold?: boolean }
+---@field keywords? { italic?: boolean, bold?: boolean }
+---@field functions? { italic?: boolean, bold?: boolean }
+---@field variables? { italic?: boolean, bold?: boolean }
+
+---@class RetroFalloutIntegrations
+---@field treesitter? boolean
+---@field lsp? boolean
+---@field telescope? boolean
+---@field nvim_tree? boolean
+---@field gitsigns? boolean
+---@field snacks? boolean
+---@field mini? boolean
+---@field which_key? boolean
+---@field indent_blankline? boolean
+
+---@class RetroFalloutColors
+---@field bg? { darkest?: string, normal?: string, highlight?: string, visual?: string, cursor_line?: string }
+---@field highlight? { fg?: string, green?: string, green_light?: string, teal?: string, yellow?: string, blue?: string }
+---@field dimmed? { fg?: string, green?: string, green_dark?: string, teal?: string, purple?: string, amber?: string, yellow?: string, yellow_muted?: string, dark_muted?: string }
+---@field neutral? { fg?: string, line_nr?: string }
+
+---@class RetroFalloutConfig
+---@field transparent? boolean
+---@field dim_inactive? boolean
+---@field dim_snacks_bg? boolean
+---@field terminal_colors? boolean
+---@field styles? RetroFalloutStyles
+---@field integrations? RetroFalloutIntegrations
+---@field colors? RetroFalloutColors
+---@field highlights? table<string, vim.api.keyset.highlight>
+---@field ft? table<string, { h?: number, s?: number, l?: number }>
+
+---@type RetroFalloutConfig
 local default_config = {
   transparent = false,
   dim_inactive = false,
@@ -63,17 +123,24 @@ local default_config = {
 
 M.config = vim.deepcopy(default_config)
 
+---@param user_opts RetroFalloutConfig|fun(defaults: table): RetroFalloutConfig
 function M.setup(user_opts)
+  if type(user_opts) == "function" then
+    user_opts = user_opts(default_options)
+  end
   user_opts = user_opts or {}
   M.config = vim.tbl_deep_extend("force", vim.deepcopy(default_config), user_opts)
-
-  if user_opts.colors then
-    M.options = vim.tbl_deep_extend("force", vim.deepcopy(default_options), user_opts.colors)
-  else
-    M.options = vim.deepcopy(default_options)
-  end
-
+  M.options = merge_colors(default_options, user_opts.colors)
   M.colors = build_colors(M.options)
+
+  if user_opts.ft and ok then
+    local colortweak = require("colortweak")
+    colortweak.setup({
+      ["retro-fallout"] = {
+        ft = user_opts.ft,
+      },
+    })
+  end
 end
 
 local function style(base, style_opts)

@@ -85,6 +85,51 @@ colors = {
 }
 ```
 
+With [colortweak.nvim](https://github.com/3dyuval/colortweak.nvim), use HSL transforms:
+```lua
+{
+  "3dyuval/retro-fallout.nvim",
+  dependencies = { "3dyuval/colortweak.nvim" },
+  config = function()
+    require("retro-fallout").setup({
+      colors = {
+        dimmed = {
+          amber = { h = -60 },  -- shift hue (more purple)
+          yellow = { s = 0.8 }, -- reduce saturation
+        },
+      },
+      ft = {
+        yaml = { h = -60 },     -- make yaml more purple
+        markdown = { h = 100 }, -- shift markdown hue
+      },
+    })
+    vim.cmd.colorscheme("retro-fallout")
+  end,
+}
+```
+
+Or use the callback pattern for direct access to defaults:
+```lua
+require("retro-fallout").setup(function(defaults)
+  local tweak = require("colortweak.color")
+  return {
+    colors = {
+      dimmed = {
+        amber = tweak.transform(defaults.dimmed.amber, { h = -60 }),
+      },
+    },
+    ft = {
+      yaml = { h = -90 },
+    },
+  }
+end)
+```
+
+Transform options: `h` (hue shift), `s` (saturation multiplier), `l` (lightness multiplier).
+
+- `colors` - transforms base palette at setup
+- `ft` - transforms filetype highlights at runtime (passed to colortweak)
+
 ### `highlights`
 Override specific highlight groups:
 ```lua
