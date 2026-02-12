@@ -1,6 +1,8 @@
 # retro-fallout.nvim
 
-A Pip-Boy inspired Neovim colorscheme with semantic color organization.
+A Pip-Boy inspired Neovim colorscheme
+
+<img src="screenshot.png" />
 
 ## Spec
 
@@ -52,19 +54,25 @@ require("retro-fallout").setup({
 ## Options
 
 ### `transparent`
+
 Set to `true` to disable background colors.
 
 ### `dim_inactive`
+
 Set to `true` to dim inactive windows.
 
 ### `dim_snacks_bg`
+
 Snacks uses `winhighlight` which bypasses `dim_inactive`. Set to `true` to statically apply a dimmed background to all Snacks windows (picker, explorer, input, notifier, scratch, etc.). Default: `false`.
 
 ### `terminal_colors`
+
 Set to `false` to disable terminal color configuration.
 
 ### `styles`
+
 Configure font styles for syntax groups:
+
 ```lua
 styles = {
   comments = { italic = true },
@@ -75,7 +83,9 @@ styles = {
 ```
 
 ### `colors`
+
 Override semantic colors (see `lua/retro-fallout/options.lua`):
+
 ```lua
 colors = {
   bg = { normal = "#000000" },
@@ -86,6 +96,7 @@ colors = {
 ```
 
 With [colortweak.nvim](https://github.com/3dyuval/colortweak.nvim), use HSL transforms:
+
 ```lua
 {
   "3dyuval/retro-fallout.nvim",
@@ -109,6 +120,7 @@ With [colortweak.nvim](https://github.com/3dyuval/colortweak.nvim), use HSL tran
 ```
 
 Or use the callback pattern for direct access to defaults:
+
 ```lua
 require("retro-fallout").setup(function(defaults)
   local tweak = require("colortweak.color")
@@ -131,7 +143,9 @@ Transform options: `h` (hue shift), `s` (saturation multiplier), `l` (lightness 
 - `ft` - transforms filetype highlights at runtime (passed to colortweak)
 
 ### `highlights`
+
 Override specific highlight groups:
+
 ```lua
 highlights = {
   Comment = { fg = "#555555", italic = false },
@@ -142,6 +156,7 @@ highlights = {
 ## Integrations
 
 Supported plugins:
+
 - Treesitter
 - LSP Diagnostics
 - Telescope
